@@ -1,0 +1,244 @@
+/* شهادات الشكر والتقدير — أكاديمية الإمام مالك الليبية العالمية */
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var CERT_W = 1123, CERT_H = 794;
+
+  var els = {
+    name: $('fName'), age: $('fAge'), country: $('fCountry'), part: $('fPart'),
+    teacher: $('fTeacher'), date: $('fDate'), manager: $('fManager'),
+    form: $('form'), stage: $('stage'), cert: $('cert'),
+    dateHint: $('dateHint'), toast: $('toast')
+  };
+  var out = {
+    name: $('vName'), age: $('vAge'), country: $('vCountry'), part: $('vPart'),
+    teacher: $('vTeacher'), date: $('vDate'), manager: $('vManager')
+  };
+
+  /* ---------- تخزين محلي آمن ---------- */
+  var store = {
+    get: function (k) { try { return localStorage.getItem('cert.' + k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('cert.' + k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- صياغة الشهادة حسب الجنس ---------- */
+  var TEXT = {
+    m: {
+      who: 'الطالب', label: 'اسم الطالب:',
+      d1: 'سائلين الله تعالى أن يجعل القرآن العظيم ربيع قلبه، ونور صدره، ورفعةً له في الدنيا والآخرة، وأن يبارك في حفظه وعلمه وعمله، وأن يجعله من أهل القرآن الذين هم أهل الله وخاصته.',
+      d2: 'كما نسأل الله أن يجزي والديه خير الجزاء، وأن يقرّ أعينهما بصلاحه، وأن يُلبسهما تاج الوقار، ويرزقهما بركة القرآن وثوابه.'
+    },
+    f: {
+      who: 'الطالبة', label: 'اسم الطالبة:',
+      d1: 'سائلين الله تعالى أن يجعل القرآن العظيم ربيع قلبها، ونور صدرها، ورفعةً لها في الدنيا والآخرة، وأن يبارك في حفظها وعلمها وعملها، وأن يجعلها من أهل القرآن الذين هم أهل الله وخاصته.',
+      d2: 'كما نسأل الله أن يجزي والديها خير الجزاء، وأن يقرّ أعينهما بصلاحها، وأن يُلبسهما تاج الوقار، ويرزقهما بركة القرآن وثوابها.'
+    }
+  };
+
+  /* ---------- التاريخ ---------- */
+  function todayISO() {
+    var d = new Date();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2), day = ('0' + d.getDate()).slice(-2);
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  function formatDate(iso, mode) {
+    if (mode === 'n' || !iso) return '';
+    var p = iso.split('-').map(Number), y = p[0], m = p[1], d = p[2];
+    if (!y || !m || !d) return '';
+    if (mode === 'g') return d + ' / ' + m + ' / ' + y;
+    try {
+      var f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      var parts = f.formatToParts(new Date(Date.UTC(y, m - 1, d))), o = {};
+      parts.forEach(function (x) { o[x.type] = x.value; });
+      return o.day + ' / ' + o.month + ' / ' + String(o.year).replace(/\D/g, '') + ' هـ';
+    } catch (e) {
+      return d + ' / ' + m + ' / ' + y;
+    }
+  }
+
+  /* ---------- ملاءمة النص داخل الحقول ---------- */
+  function fit(el) {
+    var base = parseFloat(el.getAttribute('data-max')) || parseFloat(getComputedStyle(el).fontSize) || 24;
+    el.style.fontSize = base + 'px';
+    if (el.classList.contains('is-empty') || !el.clientWidth) return;
+    var s = base, guard = 0;
+    var wrap = el.classList.contains('wrap');
+    var over = function () { return el.scrollWidth > el.clientWidth + 0.5 || (wrap && el.scrollHeight > el.clientHeight + 1); };
+    while (over() && s > base * 0.45 && guard++ < 80) {
+      s -= 1;
+      el.style.fontSize = s + 'px';
+    }
+  }
+  function fitAll() {
+    var list = els.cert.querySelectorAll('.fit');
+    for (var i = 0; i < list.length; i++) fit(list[i]);
+  }
+  function scaleCert() {
+    var w = els.stage.clientWidth;
+    if (!w) return false;
+    els.cert.style.transform = 'scale(' + (w / CERT_W) + ')';
+    return true;
+  }
+  function layout() { if (scaleCert()) fitAll(); }
+
+  /* ---------- الرسم ---------- */
+  function val(id) { return (els[id].value || '').replace(/\s+/g, ' ').trim(); }
+  function setOut(el, text) {
+    el.textContent = text;
+    el.classList.toggle('is-empty', !text);
+  }
+  function gender() { return document.querySelector('input[name=gender]:checked').value; }
+  function dmode() { return document.querySelector('input[name=dmode]:checked').value; }
+
+  function render() {
+    // رقم الجزء: عدد صحيح من 1 إلى 30
+    var pn = parseInt(els.part.value, 10);
+    if (!isNaN(pn) && (pn > 30 || pn < 1)) { pn = Math.min(30, Math.max(1, pn)); els.part.value = pn; }
+    var t = TEXT[gender()];
+    $('tStudent').textContent = t.who;
+    $('lName').textContent = t.label;
+    $('dua1').textContent = t.d1;
+    $('dua2').textContent = t.d2;
+
+    setOut(out.name, val('name'));
+    var age = val('age');
+    setOut(out.age, age ? age + ' سنة' : '');
+    setOut(out.country, val('country'));
+    setOut(out.part, isNaN(pn) ? '' : String(pn));
+    setOut(out.teacher, val('teacher'));
+    setOut(out.manager, val('manager'));
+
+    var mode = dmode();
+    els.date.disabled = (mode === 'n');
+    setOut(out.date, formatDate(els.date.value, mode));
+    els.dateHint.textContent = mode === 'h'
+      ? 'التاريخ الهجري يُحسب بتقويم أم القرى وقد يختلف بيومٍ عن الرؤية المحلية.'
+      : mode === 'n' ? 'سيُترك التاريخ فارغًا لتكتبه بخط اليد.' : '';
+
+    fitAll();
+  }
+
+  /* ---------- رسائل قصيرة ---------- */
+  var toastTimer;
+  function toast(msg, ms) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, ms || 2600);
+  }
+
+  /* ---------- الحفظ التلقائي لبيانات المعلم ---------- */
+  els.teacher.value = store.get('teacher') || '';
+  els.manager.value = store.get('manager') || '';
+  var savedMode = store.get('dmode');
+  if (savedMode) {
+    var r = document.querySelector('input[name=dmode][value="' + savedMode + '"]');
+    if (r) r.checked = true;
+  }
+  els.date.value = todayISO();
+  if (els.manager.value) { var det = document.querySelector('details.more'); if (det) det.open = true; }
+
+  els.form.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (id === 'fTeacher') store.set('teacher', els.teacher.value.trim());
+    if (id === 'fManager') store.set('manager', els.manager.value.trim());
+    if (e.target.name === 'dmode') store.set('dmode', dmode());
+    render();
+  });
+  els.form.addEventListener('submit', function (e) { e.preventDefault(); });
+  els.form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+      e.preventDefault();
+      var f = Array.prototype.slice.call(els.form.querySelectorAll('input[type=text],input[type=number]'));
+      var i = f.indexOf(e.target);
+      if (i > -1 && i < f.length - 1) f[i + 1].focus(); else e.target.blur();
+    }
+  });
+
+  /* ---------- الأزرار ---------- */
+  $('btnPrint').addEventListener('click', function () {
+    if (!els.stage.clientWidth) { setView('preview'); }
+    layout();
+    window.print();
+  });
+
+  $('btnNew').addEventListener('click', function () {
+    ['name', 'age', 'country', 'part'].forEach(function (k) { els[k].value = ''; });
+    render();
+    setView('form');
+    els.name.focus();
+    toast('تم تفريغ بيانات الطالب — اسم المعلم والتاريخ باقيان');
+  });
+
+  var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iPad|iPhone|iPod/.test(navigator.userAgent);
+  $('btnPng').addEventListener('click', function () {
+    var btn = this;
+    if (typeof htmlToImage === 'undefined') { toast('تعذّر تحميل أداة الصورة — استخدم الطباعة وحفظ PDF'); return; }
+    btn.disabled = true;
+    toast('جاري تجهيز الصورة…', 8000);
+    var node = els.cert;
+    // تأكّد من حساب القياسات حتى لو كانت المعاينة مخفية
+    var hidden = !els.stage.clientWidth;
+    if (hidden) { setView('preview'); }
+    layout();
+    var opts = { pixelRatio: 2.4, width: CERT_W, height: CERT_H, cacheBust: false, style: { transform: 'none', left: '0', top: '0' } };
+    var run = function () { return htmlToImage.toBlob(node, opts); };
+    var job = isSafari ? run().then(run) : run();
+    job.then(function (blob) {
+      if (!blob) throw new Error('empty');
+      var a = document.createElement('a');
+      var nm = (val('name') || 'شهادة').replace(/[\\/:*?"<>|]+/g, '').slice(0, 40);
+      a.download = 'شهادة شكر وتقدير - ' + nm + '.png';
+      a.href = URL.createObjectURL(blob);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      toast('تم حفظ الصورة');
+    }).catch(function () {
+      toast('تعذّر إنشاء الصورة — استخدم «طباعة» ثم «حفظ بتنسيق PDF»', 4200);
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- تبويبات الجوال ---------- */
+  function setView(v) {
+    document.body.setAttribute('data-view', v);
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-tab') === v);
+    requestAnimationFrame(layout);
+    if (v === 'preview') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (b) setView(b.getAttribute('data-tab'));
+  });
+
+  /* ---------- القياس والخطوط ---------- */
+  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(els.stage);
+  window.addEventListener('resize', layout);
+  window.addEventListener('beforeprint', function () { fitAll(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); render(); });
+
+  /* ---------- تثبيت التطبيق ---------- */
+  var deferred = null, btnInstall = $('btnInstall');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e; btnInstall.hidden = false;
+  });
+  btnInstall.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; btnInstall.hidden = true; });
+  });
+  window.addEventListener('appinstalled', function () { btnInstall.hidden = true; toast('تم تثبيت التطبيق'); });
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !standalone) $('iosTip').hidden = false;
+
+  /* ---------- العمل بدون إنترنت ---------- */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* ignore */ });
+    });
+  }
+
+  render();
+  layout();
+})();
