@@ -1,6 +1,6 @@
 /* Service Worker — يعمل بدون إنترنت بعد أول زيارة.
    عند نشر تعديل جديد غيّر رقم VERSION ليتحدّث التطبيق عند المستخدمين. */
-const VERSION = 'v1.0.5';
+const VERSION = 'v1.0.6';
 const CACHE = 'cert-pwa-' + VERSION;
 const ASSETS = [
   './', 'index.html', 'style.css', 'fonts.css', 'app.js', 'js/html-to-image.js', 'manifest.webmanifest',

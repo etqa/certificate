@@ -219,18 +219,114 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); render(); });
 
   /* ---------- تثبيت التطبيق ---------- */
-  var deferred = null, btnInstall = $('btnInstall');
+  var deferred = null, installedNow = false;
+  var btnInstall = $('btnInstall'), iosTip = $('iosTip'), installModal = $('installModal'), installSteps = $('installSteps');
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var isSafariDesktop = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(ua) && !isIOS && !isAndroid;
+  var isFirefox = /Firefox/i.test(ua);
+
+  function isStandalone() {
+    if (installedNow) return true;
+    var modes = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
+    for (var i = 0; i < modes.length; i++) {
+      if (window.matchMedia && window.matchMedia('(display-mode: ' + modes[i] + ')').matches) return true;
+    }
+    if (window.navigator.standalone === true) return true;
+    if (document.referrer && document.referrer.indexOf('android-app://') === 0) return true;
+    return false;
+  }
+
+  function syncInstallUI() {
+    var inst = isStandalone();
+    btnInstall.hidden = inst;
+    iosTip.hidden = inst || !isIOS;
+    if (inst && installModal) installModal.hidden = true;
+  }
+
+  function openInstallGuide() {
+    var html = '';
+    if (isIOS) {
+      html =
+        '<li>اضغط زر <b>المشاركة</b> في شريط متصفح Safari.</li>' +
+        '<li>مرّر للأسفل واختر <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</li>' +
+        '<li>اضغط <b>إضافة</b> في الأعلى لتجد التطبيق على شاشتك الرئيسية.</li>';
+    } else if (isSafariDesktop) {
+      html =
+        '<li>من شريط قوائم Safari بالأعلى اضغط <b>ملف (File)</b>.</li>' +
+        '<li>اختر <b>إضافة إلى Dock</b> (Add to Dock).</li>' +
+        '<li>اضغط <b>إضافة</b> لتثبيت التطبيق على جهازك.</li>';
+    } else if (isAndroid && isFirefox) {
+      html =
+        '<li>اضغط قائمة المتصفح (<b>⋮</b>).</li>' +
+        '<li>اختر <b>تثبيت</b> (Install) أو <b>إضافة إلى الشاشة الرئيسية</b>.</li>';
+    } else if (isAndroid) {
+      html =
+        '<li>اضغط قائمة المتصفح (<b>⋮</b>) في الأعلى.</li>' +
+        '<li>اختر <b>تثبيت التطبيق</b> (Install app) أو <b>إضافة إلى الشاشة الرئيسية</b>.</li>' +
+        '<li>أكّد التثبيت بالضغط على <b>تثبيت</b>.</li>';
+    } else {
+      html =
+        '<li>اضغط <b>أيقونة التثبيت</b> الموجودة في شريط العنوان أعلى المتصفح (أو افتح قائمة المتصفح <b>⋮</b>).</li>' +
+        '<li>اختر <b>تثبيت التطبيق</b> (Install app).</li>' +
+        '<li>أكّد التثبيت لتشغيل التطبيق في نافذة مستقلة وبدون إنترنت.</li>';
+    }
+    installSteps.innerHTML = html;
+    installModal.hidden = false;
+  }
+
+  function closeInstallGuide() { installModal.hidden = true; }
+
+  installModal.addEventListener('click', function (e) {
+    if (e.target.hasAttribute('data-close-modal')) closeInstallGuide();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !installModal.hidden) closeInstallGuide();
+  });
+
   window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e; btnInstall.hidden = false;
+    e.preventDefault();
+    deferred = e;
+    syncInstallUI();
   });
+
   btnInstall.addEventListener('click', function () {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.then(function () { deferred = null; btnInstall.hidden = true; });
+    if (isStandalone()) { syncInstallUI(); return; }
+    if (deferred) {
+      var promptEvent = deferred;
+      deferred = null;
+      promptEvent.prompt();
+      promptEvent.userChoice.then(function (res) {
+        if (res && res.outcome === 'accepted') {
+          installedNow = true;
+          syncInstallUI();
+          toast('جاري تثبيت التطبيق…');
+        }
+      }).catch(function () { /* ignore */ });
+    } else {
+      openInstallGuide();
+    }
   });
-  window.addEventListener('appinstalled', function () { btnInstall.hidden = true; toast('تم تثبيت التطبيق'); });
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !standalone) $('iosTip').hidden = false;
+
+  window.addEventListener('appinstalled', function () {
+    installedNow = true;
+    deferred = null;
+    syncInstallUI();
+    toast('تم تثبيت التطبيق بنجاح');
+  });
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(display-mode: standalone)');
+    if (mq.addEventListener) mq.addEventListener('change', syncInstallUI);
+    else if (mq.addListener) mq.addListener(syncInstallUI);
+  }
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (apps) {
+      if (apps && apps.length) { installedNow = true; syncInstallUI(); }
+    }).catch(function () { /* ignore */ });
+  }
+  syncInstallUI();
 
   /* ---------- العمل بدون إنترنت ---------- */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
