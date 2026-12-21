@@ -113,7 +113,16 @@
         <summary>خيارات إضافية</summary>
         <label class="fld">
           <span class="fld-l">اسم مدير الأكاديمية <em>(اختياري)</em></span>
-          <input type="text" id="fManager" placeholder="يُترك فارغًا للتوقيع باليد" maxlength="50">
+          <input type="text" id="fManager" placeholder="يُحفظ على جهازك بعد أول مرة" maxlength="50">
+          <span class="fld-h">يُحفظ تلقائيًا مثل اسم المعلم، أو يُترك فارغًا للتوقيع باليد.</span>
+        </label>
+        <label class="switch-row" for="fStamp">
+          <input type="checkbox" id="fStamp" checked>
+          <span class="switch-ui" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>إظهار ختم الأكاديمية</strong>
+            <small>إضافة ختم المدير العام في خانة إدارة الأكاديمية</small>
+          </span>
         </label>
       </details>
 
@@ -315,8 +324,9 @@
               <div class="cs-pill"><svg class="ico"><use href="#i-cal"/></svg><span>تاريخ الشهادة:</span></div>
               <div class="cs-line"><span class="val fit is-empty is-date" id="vDate" data-max="27"></span></div>
             </div>
-            <div class="cs">
+            <div class="cs cs-manager">
               <div class="cs-pill cs-pill-plain"><span>إدارة الأكاديمية</span></div>
+              <img class="c-stamp" id="cStamp" src="icons/stamp.png" alt="ختم الأكاديمية" width="512" height="488">
               <div class="cs-line"><span class="val fit is-empty" id="vManager" data-max="27"></span></div>
             </div>
           </div>

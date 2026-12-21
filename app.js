@@ -8,6 +8,7 @@
   var els = {
     name: $('fName'), age: $('fAge'), country: $('fCountry'), part: $('fPart'),
     teacher: $('fTeacher'), date: $('fDate'), manager: $('fManager'),
+    stamp: $('fStamp'), stampImg: $('cStamp'),
     form: $('form'), stage: $('stage'), cert: $('cert'),
     dateHint: $('dateHint'), toast: $('toast')
   };
@@ -105,6 +106,7 @@
     setOut(out.part, val('part'));
     setOut(out.teacher, val('teacher'));
     setOut(out.manager, val('manager'));
+    if (els.stampImg && els.stamp) els.stampImg.hidden = !els.stamp.checked;
 
     var mode = dmode();
     els.date.disabled = (mode === 'n');
@@ -125,9 +127,11 @@
     toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, ms || 2600);
   }
 
-  /* ---------- الحفظ التلقائي لبيانات المعلم ---------- */
+  /* ---------- الحفظ التلقائي لبيانات المعلم والمدير والختم ---------- */
   els.teacher.value = store.get('teacher') || '';
   els.manager.value = store.get('manager') || '';
+  var savedStamp = store.get('stamp');
+  els.stamp.checked = (savedStamp === null) ? true : (savedStamp === '1');
   var savedMode = store.get('dmode');
   if (savedMode) {
     var r = document.querySelector('input[name=dmode][value="' + savedMode + '"]');
@@ -136,13 +140,16 @@
   els.date.value = todayISO();
   if (els.manager.value) { var det = document.querySelector('details.more'); if (det) det.open = true; }
 
-  els.form.addEventListener('input', function (e) {
+  function handleFormUpdate(e) {
     var id = e.target.id;
     if (id === 'fTeacher') store.set('teacher', els.teacher.value.trim());
     if (id === 'fManager') store.set('manager', els.manager.value.trim());
+    if (id === 'fStamp') store.set('stamp', els.stamp.checked ? '1' : '0');
     if (e.target.name === 'dmode') store.set('dmode', dmode());
     render();
-  });
+  }
+  els.form.addEventListener('input', handleFormUpdate);
+  els.form.addEventListener('change', handleFormUpdate);
   els.form.addEventListener('submit', function (e) { e.preventDefault(); });
   els.form.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') {

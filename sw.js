@@ -1,10 +1,10 @@
 /* Service Worker — يعمل بدون إنترنت بعد أول زيارة.
    عند نشر تعديل جديد غيّر رقم VERSION ليتحدّث التطبيق عند المستخدمين. */
-const VERSION = 'v1.0.10';
+const VERSION = 'v1.0.14';
 const CACHE = 'cert-pwa-' + VERSION;
 const ASSETS = [
   './', 'index.html', 'style.css', 'fonts.css', 'app.js', 'js/html-to-image.js', 'manifest.webmanifest',
-  'icons/logo.png', 'icons/quran.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+  'icons/logo.png', 'icons/quran.png', 'icons/stamp.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-48.png',
   'fonts/amiri-arabic-400-normal.woff2', 'fonts/amiri-arabic-700-normal.woff2',
   'fonts/amiri-latin-400-normal.woff2', 'fonts/amiri-latin-700-normal.woff2',
