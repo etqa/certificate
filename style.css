@@ -142,6 +142,25 @@ input[type=date]{direction:ltr;text-align:right}
 .switch-text strong{font-size:.93rem;color:var(--navy);font-weight:700}
 .switch-text small{font-size:.79rem;color:var(--muted)}
 
+.stamp-controls{
+  margin:-4px 0 12px;padding:10px 12px 12px;border-radius:12px;
+  border:1px solid var(--line);background:#fafcf4;
+}
+.stamp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.stamp-head label{font-size:.86rem;font-weight:700;color:var(--navy)}
+.stamp-head b{color:var(--navy-2);font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+.btn-reset{
+  border:1px solid #cfd9bc;background:#fff;color:var(--navy-2);
+  padding:4px 10px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;
+  transition:background .15s, border-color .15s, opacity .15s;
+}
+.btn-reset:hover:not(:disabled){background:#eef4e2;border-color:#b8c79e}
+.btn-reset:disabled{opacity:.45;cursor:default}
+.btn-reset:focus-visible{outline:3px solid rgba(68,115,73,.35);outline-offset:1px}
+.stamp-controls input[type=range]{
+  width:100%;height:6px;margin:0;cursor:pointer;accent-color:var(--navy-2);
+}
+
 /* ---------- الأزرار ---------- */
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .btn{
@@ -253,7 +272,9 @@ input[type=date]{direction:ltr;text-align:right}
 .cs-manager .cs-pill,.cs-manager .cs-line{position:relative;z-index:2}
 .c-stamp{
   position:absolute;top:-14px;left:50%;width:144px;height:auto;z-index:3;
-  transform:translateX(-50%) rotate(-4deg);opacity:.84;pointer-events:none;
+  transform-origin:center center;
+  transform:translateX(-50%) rotate(-4deg) scale(var(--stamp-scale, 1));
+  opacity:.84;pointer-events:none;
   filter:drop-shadow(0 1px 1px rgba(0,0,120,.1));
 }
 .cs-pill{

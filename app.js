@@ -9,6 +9,8 @@
     name: $('fName'), age: $('fAge'), country: $('fCountry'), part: $('fPart'),
     teacher: $('fTeacher'), date: $('fDate'), manager: $('fManager'),
     stamp: $('fStamp'), stampImg: $('cStamp'),
+    stampControls: $('stampControls'), stampSize: $('fStampSize'),
+    stampSizeVal: $('vStampSize'), stampReset: $('btnStampReset'),
     form: $('form'), stage: $('stage'), cert: $('cert'),
     dateHint: $('dateHint'), toast: $('toast')
   };
@@ -106,7 +108,15 @@
     setOut(out.part, val('part'));
     setOut(out.teacher, val('teacher'));
     setOut(out.manager, val('manager'));
-    if (els.stampImg && els.stamp) els.stampImg.hidden = !els.stamp.checked;
+    var stampOn = els.stamp ? els.stamp.checked : true;
+    if (els.stampImg) els.stampImg.hidden = !stampOn;
+    if (els.stampControls) els.stampControls.hidden = !stampOn;
+    if (els.stampSize && els.stampImg) {
+      var sz = Math.max(60, Math.min(150, parseInt(els.stampSize.value, 10) || 100));
+      els.stampImg.style.setProperty('--stamp-scale', (sz / 100).toFixed(2));
+      if (els.stampSizeVal) els.stampSizeVal.textContent = sz + '%';
+      if (els.stampReset) els.stampReset.disabled = (sz === 100);
+    }
 
     var mode = dmode();
     els.date.disabled = (mode === 'n');
@@ -132,6 +142,12 @@
   els.manager.value = store.get('manager') || '';
   var savedStamp = store.get('stamp');
   els.stamp.checked = (savedStamp === null) ? true : (savedStamp === '1');
+  var savedStampSize = parseInt(store.get('stampSize'), 10);
+  if (savedStampSize >= 60 && savedStampSize <= 150) {
+    els.stampSize.value = String(savedStampSize);
+  } else {
+    els.stampSize.value = '100';
+  }
   var savedMode = store.get('dmode');
   if (savedMode) {
     var r = document.querySelector('input[name=dmode][value="' + savedMode + '"]');
@@ -145,11 +161,17 @@
     if (id === 'fTeacher') store.set('teacher', els.teacher.value.trim());
     if (id === 'fManager') store.set('manager', els.manager.value.trim());
     if (id === 'fStamp') store.set('stamp', els.stamp.checked ? '1' : '0');
+    if (id === 'fStampSize') store.set('stampSize', els.stampSize.value);
     if (e.target.name === 'dmode') store.set('dmode', dmode());
     render();
   }
   els.form.addEventListener('input', handleFormUpdate);
   els.form.addEventListener('change', handleFormUpdate);
+  els.stampReset.addEventListener('click', function () {
+    els.stampSize.value = '100';
+    store.set('stampSize', '100');
+    render();
+  });
   els.form.addEventListener('submit', function (e) { e.preventDefault(); });
   els.form.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') {

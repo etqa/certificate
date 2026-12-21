@@ -124,6 +124,13 @@
             <small>إضافة ختم المدير العام في خانة إدارة الأكاديمية</small>
           </span>
         </label>
+        <div class="stamp-controls" id="stampControls">
+          <div class="stamp-head">
+            <label for="fStampSize">حجم الختم: <b id="vStampSize">100%</b></label>
+            <button type="button" class="btn-reset" id="btnStampReset" title="إعادة الحجم الافتراضي">إعادة ضبط</button>
+          </div>
+          <input type="range" id="fStampSize" min="60" max="150" step="2" value="100" aria-label="حجم الختم">
+        </div>
       </details>
 
       <div class="actions" id="actions">
