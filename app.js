@@ -92,9 +92,6 @@
   function dmode() { return document.querySelector('input[name=dmode]:checked').value; }
 
   function render() {
-    // رقم الجزء: عدد صحيح من 1 إلى 30
-    var pn = parseInt(els.part.value, 10);
-    if (!isNaN(pn) && (pn > 30 || pn < 1)) { pn = Math.min(30, Math.max(1, pn)); els.part.value = pn; }
     var t = TEXT[gender()];
     $('tStudent').textContent = t.who;
     $('lName').textContent = t.label;
@@ -105,7 +102,7 @@
     var age = val('age');
     setOut(out.age, age ? age + ' سنة' : '');
     setOut(out.country, val('country'));
-    setOut(out.part, isNaN(pn) ? '' : String(pn));
+    setOut(out.part, val('part'));
     setOut(out.teacher, val('teacher'));
     setOut(out.manager, val('manager'));
 
